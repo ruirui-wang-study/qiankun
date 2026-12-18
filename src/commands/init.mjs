@@ -2,10 +2,12 @@
 // 行为规格：specs/REUSE-SPECS.md §3（源自 338 行内部安装器的生产验证结论）
 // 纪律：重复执行返回 exists；路径已存在但指向别处时**拒绝覆盖**；marker 注释便于卸载。
 
-import { existsSync, readFileSync, writeFileSync, mkdirSync, symlinkSync, copyFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync, symlinkSync, copyFileSync, rmSync, chmodSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { homedir, platform } from "node:os";
 import { fileURLToPath } from "node:url";
+import { setupCursor } from "../adapters/cursor.mjs";
+import { setupOpenCode } from "../adapters/opencode.mjs";
 
 const PKG_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const HOME = homedir();
@@ -82,20 +84,26 @@ function setupCodex(cwd) {
     "细则按栈阅读：Java→rules-java-spring.md，TS/Node→rules-ts-node.md，Python→rules-python.md，SQL→rules-sql.md。",
   ].join("\n"));
   // pre-commit（Family C 硬门；已有 husky 时挂在 .husky/pre-commit 尾部）
+  // 注意：pre-commit 是 shell 脚本，不能用 HTML marker（<!-- --> 在 shell 里是语法错误），
+  // 幂等靠 "qgate" 子串判断 + 尾部追加（与 cursor/opencode 的 pre-commit 一致）。
   const gitDir = join(cwd, ".git");
   if (existsSync(gitDir)) {
     const huskyHook = join(cwd, ".husky", "pre-commit");
     const gitHook = join(cwd, ".git", "hooks", "pre-commit");
     const target = existsSync(huskyHook) ? huskyHook : gitHook;
-    if (target === gitHook && !existsSync(gitHook)) {
-      mkdirSync(dirname(gitHook), { recursive: true });
-      writeFileSync(gitHook, "#!/bin/sh\n", "utf8");
+    let text = "";
+    try { text = readFileSync(target, "utf8"); } catch { text = "#!/bin/sh\n"; }
+    if (text.includes("qgate")) {
+      results.preCommit = "exists";
+    } else {
+      if (!text.startsWith("#!")) text = "#!/bin/sh\n" + text;
+      mkdirSync(dirname(target), { recursive: true });
+      const line = `node "${join(PKG_ROOT, "bin", "qgate.js")}" ci --stage pre-commit || exit 1`;
+      writeFileSync(target, text + (text.endsWith("\n") || !text ? "" : "\n") + line + "\n", "utf8");
+      results.preCommit = "added";
     }
-    results.preCommit = appendMarked(target, IS_WIN
-      ? `node "${join(PKG_ROOT, "bin", "qgate.js")}" ci --stage pre-commit || exit 1`
-      : `node "${join(PKG_ROOT, "bin", "qgate.js")}" ci --stage pre-commit || exit 1`);
     if (target === gitHook && !IS_WIN) {
-      try { require("node:fs").chmodSync(gitHook, 0o755); } catch { /* 尽力而为 */ }
+      try { chmodSync(gitHook, 0o755); } catch { /* 尽力而为 */ }
     }
   } else {
     results.preCommit = "no-git";
@@ -106,6 +114,7 @@ function setupCodex(cwd) {
 export async function runInit({ host = "all" }) {
   const cwd = process.cwd();
   const all = { ...setupClaude(), ...setupCodex(cwd) };
-  // TODO MVP 后续：cursor/opencode adapter（Family A/B 规格见 docs/PRODUCT-PLAN.md §3）
+  if (host === "all" || host === "cursor") Object.assign(all, setupCursor(cwd, PKG_ROOT));
+  if (host === "all" || host === "opencode") Object.assign(all, setupOpenCode(cwd, PKG_ROOT));
   console.log(JSON.stringify({ target: host, cwd, ...all, next: "在宿主新开会话生效；SQL 验证见 specs/REUSE-SPECS.md §2" }, null, 2));
 }

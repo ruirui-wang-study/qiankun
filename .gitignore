@@ -1,0 +1,11 @@
+# 依赖与产物
+node_modules/
+*.tgz
+*.log
+
+# qgate init 冒烟/自举时写入的宿主配置（源码真身在 src/adapters/）
+.opencode/
+.cursor/
+
+# 本地运行时数据（~/.qgate 在用户主目录，不在此仓库；此处兜底）
+.qgate/

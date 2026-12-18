@@ -1,34 +1,21 @@
-﻿{
-    "name":  "qgate",
-    "version":  "0.1.0",
-    "description":  "AI dev quality gate: enforce self-check, verify SQL via EXPLAIN, mount into your existing AI coding host",
-    "type":  "module",
-    "engines":  {
-                    "node":  "\u003e=18"
-                },
-    "bin":  {
-                "qgate":  "bin/qgate.js"
-            },
-    "files":  [
-                  "bin",
-                  "src",
-                  "skills",
-                  "README.md"
-              ],
-    "license":  "MIT",
-    "repository":  {
-                       "type":  "git",
-                       "url":  "https://github.com/ruirui-wang-study/qiankun.git"
-                   },
-    "keywords":  [
-                     "ai",
-                     "claude",
-                     "cursor",
-                     "codex",
-                     "hooks",
-                     "code-quality",
-                     "sql",
-                     "explain",
-                     "agent"
-                 ]
+{
+  "name": "qgate",
+  "version": "0.1.0",
+  "description": "AI dev quality gate: enforce self-check, verify SQL via EXPLAIN, mount into your existing AI coding host (Claude Code / Cursor / Codex / OpenCode)",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "bin": { "qgate": "bin/qgate.js" },
+  "files": ["bin", "src", "skills", "docs", "specs", "installer", "README.md", "LICENSE"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/ruirui-wang-study/qiankun.git" },
+  "homepage": "https://github.com/ruirui-wang-study/qiankun#readme",
+  "keywords": [
+    "ai", "claude-code", "cursor", "codex", "opencode", "hooks",
+    "code-quality", "self-check", "sql", "explain", "mcp", "agent",
+    "dev-standard", "quality-gate"
+  ],
+  "optionalDependencies": {
+    "mysql2": "^3.0.0",
+    "pg": "^8.0.0"
+  }
 }

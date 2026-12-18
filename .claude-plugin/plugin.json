@@ -1,0 +1,6 @@
+{
+  "name": "qgate",
+  "version": "0.1.0",
+  "description": "AI dev quality gate: enforce self-check, verify SQL via EXPLAIN. Skills + hooks for Claude Code.",
+  "license": "MIT"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "qgate",
+  "owner": {
+    "name": "qiankun",
+    "url": "https://github.com/ruirui-wang-study/qiankun"
+  },
+  "plugins": [
+    {
+      "name": "qgate",
+      "source": "./",
+      "description": "AI dev quality gate: enforce self-check, verify SQL via EXPLAIN. Mounts into Claude Code via skills + hooks.",
+      "version": "0.1.0",
+      "commands": [],
+      "agents": []
+    }
+  ]
+}

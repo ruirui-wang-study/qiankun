@@ -57,10 +57,19 @@ async function explain(sql, dbConfig) {
     let DatabaseSync;
     try { ({ DatabaseSync } = await import("node:sqlite")); }
     catch { throw new Error("SQLite 验证需要 Node >= 22.5（node:sqlite 内置），或降级到 18 并 npm i better-sqlite3 后重试"); }
-    const db = new DatabaseSync(dbConfig.path || ":memory:");
+    // 免费层 SQLite 定位「语法级验证」：:memory:/本地文件里通常没有用户的真实表，
+    // 故 no such table/column 属合法引用（真实 schema 校验交给 MySQL/PG），仅 syntax error 判失败喂回 AI。
+    let db;
     try {
-      db.exec("EXPLAIN " + sql);   // SQLite: EXPLAIN QUERY PLAN 更细，但 EXPLAIN 足以捕获语法/引用错误
+      db = dbConfig.path && existsSync(dbConfig.path) ? new DatabaseSync(dbConfig.path) : new DatabaseSync(":memory:");
+    } catch { db = new DatabaseSync(":memory:"); }
+    try {
+      db.exec("EXPLAIN " + sql);
       return { ok: true, kind };
+    } catch (e) {
+      const msg = String(e.message || e);
+      if (/syntax error/i.test(msg)) throw e;               // 语法错误 → 喂回 AI 自修
+      return { ok: true, kind, schemaChecked: false };       // 表/列引用：SQLite 无 schema，不误判
     } finally { db.close(); }
   }
   if (kind === "mysql") {

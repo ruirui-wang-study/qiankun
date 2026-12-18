@@ -3,7 +3,7 @@
 > 让 AI 写代码之前核对事实、写完必须自检、SQL 先过 EXPLAIN。
 > 挂进你已有的 AI 编码宿主（Claude Code / Cursor / Codex CLI / OpenCode），零部署。
 
-**状态**：产品方案与规格阶段（见 [docs/PRODUCT-PLAN.md](docs/PRODUCT-PLAN.md)）。代码实现随 MVP 推进合入。
+**状态**：MVP 已具备可运行闭环——CLI（init/detect/hook/verify/ci/doctor/login）+ 四宿主适配 + SQL 自动验证 + License 离线验签。剩余：MySQL/PG 驱动实测、`qgate update` 热更新、npm 发版、干净环境端到端（见 [docs/PRODUCT-PLAN.md](docs/PRODUCT-PLAN.md) §10 路线图）。
 
 ## 快速导航
 

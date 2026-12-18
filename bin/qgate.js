@@ -7,6 +7,7 @@ import { runDetect } from "../src/commands/detect.mjs";
 import { runHook } from "../src/core/hook.mjs";
 import { runDoctor } from "../src/commands/doctor.mjs";
 import { verifyFile } from "../src/core/verify-sql.mjs";
+import { issueLicense } from "../src/core/license.mjs";
 
 const [, , cmd, ...rest] = process.argv;
 const arg = (name) => {
@@ -55,9 +56,16 @@ try {
     case "doctor":
       await runDoctor();
       break;
-    case "update":
     case "login":
-      console.error(`qgate ${cmd}: 未实现（MVP 后续版本）`);
+      {
+        const licensee = arg("--email") || "dev@local";
+        const days = parseInt(arg("--days") || "30", 10);
+        const lic = issueLicense({ licensee, days });
+        console.log(JSON.stringify({ issued: true, licensee: lic.licensee, plan: lic.plan, expiresAt: lic.expiresAt, note: "MVP 开发模式本地签发；正式版走 Workers 签发" }, null, 2));
+      }
+      break;
+    case "update":
+      console.error("qgate update: 规则热更新未实现（MVP 后续版本）");
       process.exit(2);
       break;
     default:
