@@ -6,6 +6,7 @@ import { runInit } from "../src/commands/init.mjs";
 import { runDetect } from "../src/commands/detect.mjs";
 import { runHook } from "../src/core/hook.mjs";
 import { runDoctor } from "../src/commands/doctor.mjs";
+import { verifyFile } from "../src/core/verify-sql.mjs";
 
 const [, , cmd, ...rest] = process.argv;
 const arg = (name) => {
@@ -25,12 +26,37 @@ try {
       // 强制自检门：stdin 收宿主事件，stdout/exit code 回 verdict
       await runHook({ host: arg("--host"), phase: arg("--phase") });
       break;
+    case "verify":
+      if (!rest.length) { console.error("usage: qgate verify <file.xml|file.sql>..."); process.exit(2); }
+      for (const f of rest) {
+        const r = await verifyFile(f);
+        console.log(JSON.stringify(r, null, 2));
+        if (r.failed > 0) process.exitCode = 1;
+      }
+      break;
+    case "ci":
+      // Family C 硬门：pre-commit 阶段对 staged diff 涉及的 SQL 做 EXPLAIN；自检拦截靠 stop 阶段
+      console.error("qgate ci: pre-commit SQL 验证 MVP 版——直接复用 verify（对 staged 的 .xml/.sql 文件）");
+      {
+        const { execSync } = await import("node:child_process");
+        let staged = [];
+        try { staged = execSync("git diff --cached --name-only --diff-filter=ACM", { encoding: "utf8" }).split("\n").map(s => s.trim()).filter(Boolean); } catch {}
+        const sqlFiles = staged.filter(f => /\.(xml|sql)$/i.test(f));
+        if (!sqlFiles.length) { console.log("qgate ci: staged 无 SQL 文件，通过"); break; }
+        let failed = 0;
+        for (const f of sqlFiles) {
+          const r = await verifyFile(f);
+          console.log(JSON.stringify(r));
+          failed += r.failed || 0;
+        }
+        if (failed > 0) { console.error(`qgate ci: ${failed} 条 SQL EXPLAIN 失败，拒绝提交（修复后重试，或 qgate doctor 查配置）`); process.exit(1); }
+      }
+      break;
     case "doctor":
       await runDoctor();
       break;
     case "update":
     case "login":
-    case "ci":
       console.error(`qgate ${cmd}: 未实现（MVP 后续版本）`);
       process.exit(2);
       break;
